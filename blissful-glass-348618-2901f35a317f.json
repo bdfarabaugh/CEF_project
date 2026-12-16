@@ -1,13 +1,3 @@
 {
-  "type": "service_account",
-  "project_id": "blissful-glass-348618",
-  "private_key_id": "2901f35a317fe12f50434383d2954f81fc3abb6b",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC4fXJ5cdYblsh3\ngZPnbnNdXm4u+/pnp35nxq/YPDprkgzEZl27W68fMKgPa73rmsqAMUbxIgG1Rqkm\ntq2UkGZnJ08GZ85Sp/2EqBi/KxkeoHgSBcngN2cuP3s1bdPTktgMAf9GttiT8ytx\ngnyE+xW9rJDHg9KltG+K9b8j53oHXp3QJF6TUKITPMITxffXy4iT7FflPd5dAdsD\nzSE/4YinXvXL2dVpd1xU0UY+JL1q+VhlkbJM3Ig28fGk+s0hm79M0OZ5uFIYRoSl\nm6X9OrfIxIwoC1YbfY/lamKkvfSubgKFD0dEcdyyyfX/ntRksvj9Ko3Tfo7PlRX/\nfqfKFoMBAgMBAAECggEAC7uAlOwSHWmKoJz3MrPRttmbQLYqD771WTSnuKTl4zLj\nyHapFdHoEl/2BBsKNio/IAViOVH8EVLnzWw3IDhJptw3WJUv6A5CX1YQUtHzFEFI\nuX6wPqfPUj/bvkNYgf836ZWT7iORJOGFPP/7GrrcAFax01pVAlA1+ryTlf0xw7eb\nICg5/0/D+FOTAPIwM6tH7mEfgPcXk5NiTIxQDSZJBQ9YoXxHQFtlKj3QOytuY87Y\nzVFPiuIZCTGQixfvtWVxPWeQOiLgjszztpd4LZabuLlElf3Txx3ieC+YxPUI4bq1\npU+sM8qYGqQLZMoJPGO0akh4jrRfD3pJfVYdsZ7qlQKBgQDw+u2z56/dXHQe6Tpi\nDlyo7q5m0d0Ipf1wJMXZ8wem7gn6tNdFbNEHHXgAMjm6cxFVExi5D4I0/H08aTbQ\nSXit41lj7/fyjzfaZrfSZWgO5P8mRkd5WK8Z7xQYIUlRpcVyRqaCdi8e67hqbvKj\n+J/EtNbDKB50qlML32hOSm08dQKBgQDD/SnhiPvrc5k2jUm2z59kdxAoQn/9VqU3\nyTNf9tol0m6RTB3dwbwu4RR6+tEaM+M+8H6Kgsyn0nGHsXSMP7wVD43cNHUxkF27\ndQI3ARn4JwQEH/4y2aVwiYkjNtNonmOnQtu5F14ogLaqjGSBecqky/dMAJcbPr4x\n48sKuSHK3QKBgQCgkVJZkYMpKDVnc1gnhhJPrdofQK7a2F9qndYHR1xN6kZT+rOF\n2t/csdIHr2+vwIRH/5V1mdPUoniADEsttgbnNpmVcYvw32UD7XWGh3MymXs5cZKm\nVGU4DomBGozUDnTllBXW0BDNtZsHsC2U/FDYrPZ8yvqgGe2D97R0ljr7EQKBgHg6\nNlXnXXrbiBKB68VcalAMBfpciP1VCLdHEt/8o2fuReuWAQBHV3R+mLy0Xk+voui6\nSTYY9QjCPOjbwD5E3tEgoIqEF5xXDljvd3Nclpy2+my5X4u8HhQCGwFiIaAdAc7a\nYcWSgy1fgC7xPrp6hwg/Iy4ZcpjBDZW3QpgKZ6N1AoGAF3bYe4wcf7U/pJxWHx6z\nvxjwQ0NFqmfoYhe1aLfoqn0Pmg50rYTPTjezG7OV2vlphBhZ9XOfeqY6Lzrhlcmj\nXV16WbmA8p9m6TjjP2W+ymlXWJJu/EUv4537CoSEnvq7yHnkbn54cLr9w71TlfeW\nQkYqhFMaPuCNyj6X0cHKvv0=\n-----END PRIVATE KEY-----\n",
-  "client_email": "cef-dashboard-store@blissful-glass-348618.iam.gserviceaccount.com",
-  "client_id": "103577725534014359002",
-  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-  "token_uri": "https://oauth2.googleapis.com/token",
-  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/cef-dashboard-store%40blissful-glass-348618.iam.gserviceaccount.com",
-  "universe_domain": "googleapis.com"
+
 }
