@@ -11,6 +11,134 @@ import streamlit as st
 import yfinance as yf
 from google.oauth2.service_account import Credentials
 
+try:
+    from cef_screener import get_unowned_cef_candidates
+except ImportError:  # Fallback if cef_screener.py is not beside cef_dashboard.py
+    def get_unowned_cef_candidates(
+        owned_tickers: List[str],
+        limit: int = 5,
+        min_inception_year: Optional[int] = 2016,
+        require_discount: bool = True,
+        min_securities: int = 50,
+        refresh_live_prices: bool = False,
+    ) -> pd.DataFrame:
+        owned_set = {str(t).strip().upper() for t in owned_tickers}
+        seed = [
+            {
+                "Ticker": "EVT",
+                "Fund": "Eaton Vance Tax-Advantaged Dividend Income",
+                "TTM Yield %": 7.90,
+                "Distribution Rate": 8.67,
+                "Current Price": 26.27,
+                "Discount to NAV": -8.91,
+                "NII > Payouts (ROC %)": "No (0.0%)",
+                "Inception Year": 2003,
+                "# of Securities": 156,
+                "Distribution Frequency": "Monthly",
+                "Price Source": "snapshot",
+                "Notes": "Low ROC; watch 19(a) mix",
+                "_nav": 28.84,
+            },
+            {
+                "Ticker": "HTD",
+                "Fund": "John Hancock Tax-Advantaged Dividend Income",
+                "TTM Yield %": 7.81,
+                "Distribution Rate": 8.78,
+                "Current Price": 21.59,
+                "Discount to NAV": -11.04,
+                "NII > Payouts (ROC %)": "No (12.0%)",
+                "Inception Year": 2004,
+                "# of Securities": 144,
+                "Distribution Frequency": "Monthly",
+                "Price Source": "snapshot",
+                "Notes": "Utilities/preferreds; 33% lev.",
+                "_nav": 24.27,
+            },
+            {
+                "Ticker": "EOI",
+                "Fund": "Eaton Vance Enhanced Equity Income",
+                "TTM Yield %": 8.08,
+                "Distribution Rate": 9.05,
+                "Current Price": 17.52,
+                "Discount to NAV": -9.97,
+                "NII > Payouts (ROC %)": "No (15.0%)",
+                "Inception Year": 2004,
+                "# of Securities": 56,
+                "Distribution Frequency": "Monthly",
+                "Price Source": "snapshot",
+                "Notes": "0% leverage; covered calls",
+                "_nav": 19.46,
+            },
+            {
+                "Ticker": "BST",
+                "Fund": "BlackRock Science and Technology Trust",
+                "TTM Yield %": 7.55,
+                "Distribution Rate": 6.80,
+                "Current Price": 44.11,
+                "Discount to NAV": -4.96,
+                "NII > Payouts (ROC %)": "No (22.8%)",
+                "Inception Year": 2014,
+                "# of Securities": 102,
+                "Distribution Frequency": "Monthly",
+                "Price Source": "snapshot",
+                "Notes": "1.5% lev.; higher ROC %",
+                "_nav": 46.41,
+            },
+            {
+                "Ticker": "PTY",
+                "Fund": "PIMCO Corporate & Income Opportunity",
+                "TTM Yield %": 13.39,
+                "Distribution Rate": 13.47,
+                "Current Price": 10.17,
+                "Discount to NAV": -3.88,
+                "NII > Payouts (ROC %)": "Yes (0.0%)",
+                "Inception Year": 2002,
+                "# of Securities": 350,
+                "Distribution Frequency": "Monthly",
+                "Price Source": "snapshot",
+                "Notes": "Credit/HY; check leverage",
+                "_nav": 10.58,
+            },
+        ]
+        rows = []
+        for item in seed:
+            tk = item["Ticker"]
+            if tk in owned_set or item["# of Securities"] < min_securities:
+                continue
+            if min_inception_year is not None and item["Inception Year"] > min_inception_year:
+                continue
+            price = float(item["Current Price"])
+            ttm_yield = float(item["TTM Yield %"])
+            source = "snapshot"
+            if refresh_live_prices:
+                mkt = fetch_market_data([tk]).get(tk, {})
+                if mkt.get("price") and mkt["price"] > 0:
+                    price = round(float(mkt["price"]), 2)
+                    source = "live"
+                    if mkt.get("ttm_div_per_share", 0.0) > 0:
+                        ttm_yield = round((float(mkt["ttm_div_per_share"]) / price) * 100.0, 2)
+            disc = ((price / float(item["_nav"])) - 1.0) * 100.0
+            if require_discount and disc >= 0:
+                continue
+            rows.append({
+                "Ticker": tk,
+                "Fund": item["Fund"],
+                "TTM Yield %": ttm_yield,
+                "Distribution Rate": item["Distribution Rate"],
+                "Current Price": price,
+                "Discount to NAV": round(disc, 2),
+                "NII > Payouts (ROC %)": item["NII > Payouts (ROC %)"],
+                "Inception Year": item["Inception Year"],
+                "# of Securities": item["# of Securities"],
+                "Distribution Frequency": item["Distribution Frequency"],
+                "Price Source": source,
+                "Notes": item["Notes"],
+            })
+        df = pd.DataFrame(rows)
+        if df.empty:
+            return df
+        return df.sort_values(by=["Discount to NAV", "Distribution Rate"], ascending=[True, False]).head(limit).reset_index(drop=True)
+
 DEFAULT_INITIAL_CAPITAL = 100_000.0
 TARGET_WEIGHT = 0.05  # 5.0% target weight per CEF
 DEFAULT_DRIFT_BAND_PCT = 1.00  # Flag positions drifting more than +/- 1.00% from 5.00%
@@ -90,8 +218,9 @@ def build_combined_csv_bytes(
     df_ledger: pd.DataFrame,
     df_history: pd.DataFrame,
     summary_meta: Dict[str, Any],
+    df_screener: Optional[pd.DataFrame] = None,
 ) -> bytes:
-    """Build a single CSV containing Summary, Holdings, History, Distributions, and Full Ledger."""
+    """Build a single CSV containing Summary, Holdings, Screener, History, Distributions, and Full Ledger."""
     buf = io.StringIO()
 
     buf.write("=== PORTFOLIO SUMMARY ===\n")
@@ -103,6 +232,13 @@ def build_combined_csv_bytes(
         df_holdings.to_csv(buf, index=False)
     else:
         buf.write("No active holdings\n")
+    buf.write("\n")
+
+    buf.write("=== UNOWNED CEF CANDIDATES ===\n")
+    if df_screener is not None and not df_screener.empty:
+        df_screener.to_csv(buf, index=False)
+    else:
+        buf.write("No screener candidates\n")
     buf.write("\n")
 
     buf.write("=== HISTORICAL SNAPSHOTS ===\n")
@@ -135,6 +271,7 @@ def build_excel_bytes(
     df_history: pd.DataFrame,
     summary_meta: Dict[str, Any],
     engine_name: str,
+    df_screener: Optional[pd.DataFrame] = None,
 ) -> bytes:
     """Build a multi-sheet Excel (.xlsx) workbook in memory."""
     output = io.BytesIO()
@@ -143,6 +280,11 @@ def build_excel_bytes(
         (df_holdings if not df_holdings.empty else pd.DataFrame({"Info": ["No active holdings"]})).to_excel(
             writer, sheet_name="Holdings", index=False
         )
+        (
+            df_screener
+            if df_screener is not None and not df_screener.empty
+            else pd.DataFrame({"Info": ["No screener candidates"]})
+        ).to_excel(writer, sheet_name="Screener", index=False)
         (df_history if not df_history.empty else pd.DataFrame({"Info": ["No historical snapshots"]})).to_excel(
             writer, sheet_name="History", index=False
         )
@@ -888,6 +1030,19 @@ for ticker in sorted(positions_dict.keys()):
 
 df_holdings = pd.DataFrame(rows)
 
+# --- Screener State (Manual Refresh Only) ---
+active_owned_tickers = sorted(t for t, p in positions_dict.items() if float(p.get("shares", 0.0)) > 0)
+if "screener_df" not in st.session_state:
+    st.session_state["screener_df"] = get_unowned_cef_candidates(
+        owned_tickers=active_owned_tickers,
+        limit=5,
+        min_inception_year=2016,
+        require_discount=True,
+        min_securities=50,
+        refresh_live_prices=False,
+    )
+    st.session_state["screener_last_updated"] = "Seed snapshot (click Refresh Screener for live prices)"
+
 # --- Prepare Historical DataFrame ---
 history_entries = snapshot.get("history", [])
 df_history = pd.DataFrame(history_entries)
@@ -962,10 +1117,15 @@ summary_meta = {
 }
 
 export_stamp = datetime.now().strftime("%Y%m%d_%H%M")
-csv_bytes = build_combined_csv_bytes(df_holdings, df_dists_export, df_ledger_export, df_history_export, summary_meta)
+df_screener = st.session_state["screener_df"]
+csv_bytes = build_combined_csv_bytes(
+    df_holdings, df_dists_export, df_ledger_export, df_history_export, summary_meta, df_screener
+)
 excel_engine = _detect_excel_engine()
 excel_bytes = (
-    build_excel_bytes(df_holdings, df_dists_export, df_ledger_export, df_history_export, summary_meta, excel_engine)
+    build_excel_bytes(
+        df_holdings, df_dists_export, df_ledger_export, df_history_export, summary_meta, excel_engine, df_screener
+    )
     if excel_engine
     else None
 )
@@ -1350,6 +1510,43 @@ with col_controls:
                 engine.reset_portfolio(new_cap, parsed_tickers)
             st.success("Portfolio reset in Google Sheets!")
             st.rerun()
+
+st.divider()
+
+# --- Manual-Refresh 5 Unowned CEF Candidates Screener ---
+scr_hdr_col, scr_btn_col = st.columns([3.5, 1.0])
+with scr_hdr_col:
+    st.subheader("🔎 5 Unowned CEF Candidates (Manual Refresh)")
+    st.caption(f"Last updated: **{st.session_state['screener_last_updated']}**")
+with scr_btn_col:
+    st.write("")
+    if st.button("Refresh Screener", use_container_width=True):
+        with st.spinner("Fetching live prices & TTM yields for unowned CEFs..."):
+            st.session_state["screener_df"] = get_unowned_cef_candidates(
+                owned_tickers=active_owned_tickers,
+                limit=5,
+                min_inception_year=2016,
+                require_discount=True,
+                min_securities=50,
+                refresh_live_prices=True,
+            )
+            st.session_state["screener_last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        st.rerun()
+
+df_screener = st.session_state["screener_df"]
+if df_screener is not None and not df_screener.empty:
+    st.dataframe(
+        df_screener.style.format({
+            "TTM Yield %": "{:.2f}%",
+            "Distribution Rate": "{:.2f}%",
+            "Current Price": "${:.2f}",
+            "Discount to NAV": "{:+.2f}%",
+        }),
+        use_container_width=True,
+        hide_index=True,
+    )
+else:
+    st.info("No unowned CEF candidates matched the current filters.")
 
 st.divider()
 
